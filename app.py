@@ -92,8 +92,12 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 .stButton > button:hover { color: white; border: 0; }
 
 /* Kartu angka (st.metric) */
-[data-testid="stMetric"] { background: white; border-radius: 16px; padding: 12px 16px;
+[data-testid="stMetric"] { background: white; border-radius: 16px; padding: 12px 16px; min-height: 105px;
                            box-shadow: 0 8px 24px -12px rgba(45, 42, 74, 0.3); }
+/* Ukuran angka: kecilkan angka ini kalau masih terpotong (font-size) */
+[data-testid="stMetricValue"] { font-size: 1.2rem; }
+/* Matikan pemotongan "..." supaya angka tampil utuh */
+[data-testid="stMetricValue"] > div { overflow: visible; text-overflow: clip; white-space: normal; }
 
 /* Bar skala pengeluaran */
 .skala { position: relative; display: flex; height: 16px; border-radius: 99px; margin: 30px 0 8px; }
