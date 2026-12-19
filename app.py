@@ -87,7 +87,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 .hasil .judul { font-size: 2rem; font-weight: 800; }
 
 /* Tombol */
-.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 12px 3px; font-weight: 700;
+.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 14px 24px; font-weight: 700; font-size: 0.95rem;
                      color: white; background: linear-gradient(135deg, #4F46E5, #7C3AED); }
 .stButton > button:hover { color: white; border: 0; }
 
@@ -107,7 +107,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 
 /* Bar peluang tiap kelas */
 .baris { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 600; }
-.baris .nama { width: 100px; }
+.baris .nama { width: 125px; }
 .baris .bar { flex: 1; height: 12px; background: #EEEAF9; border-radius: 99px; overflow: hidden; }
 .baris .isi { height: 100%; }
 .baris .persen { width: 45px; text-align: right; }
@@ -135,8 +135,19 @@ with tab_prediksi:
     income = st.number_input("Monthly income (Rp)", min_value=0, value=5000000, step=100000)
     st.caption("= " + format_rupiah(income))
 
-    expenses = st.number_input("Monthly expenses (Rp)", min_value=0, value=3500000, step=100000)
-    st.caption("= " + format_rupiah(expenses))
+    # Pengeluaran dipecah per kategori, lalu dijumlahkan menjadi total pengeluaran
+    st.markdown("**Monthly expenses by category**")
+    food = st.number_input("Food (Rp)", min_value=0, value=1000000, step=50000)
+    transportation = st.number_input("Transportation (Rp)", min_value=0, value=500000, step=50000)
+    shopping = st.number_input("Shopping (Rp)", min_value=0, value=1000000, step=50000)
+    entertainment = st.number_input("Entertainment (Rp)", min_value=0, value=500000, step=50000)
+    other = st.number_input("Other (Rp)", min_value=0, value=500000, step=50000)
+
+    expenses = food + transportation + shopping + entertainment + other
+    st.markdown("**Total expenses: " + format_rupiah(expenses) + "**")
+
+    frequency = st.number_input("Transaction frequency (number of transactions per month)",
+                                min_value=0, value=60, step=1)
 
     tombol = st.button("Predict my spending behavior")
 
@@ -216,6 +227,35 @@ High: above {batas_moderate_high * 100:.0f}%
                 f"and above {format_rupiah(income * batas_moderate_high)} as High."
             )
 
+            # --- Rincian pengeluaran per kategori ---
+            # Bagian ini hanya perhitungan biasa (bukan Machine Learning).
+            kategori = {"Food": food, "Transportation": transportation, "Shopping": shopping,
+                        "Entertainment": entertainment, "Other": other}
+
+            if expenses > 0:
+                isi_kategori = ""
+                for nama, jumlah in kategori.items():
+                    persen = jumlah / expenses * 100       # porsi kategori terhadap total pengeluaran
+                    isi_kategori += f"""<div class="baris">
+<div class="nama">{nama}</div>
+<div class="bar"><div class="isi" style="width: {persen}%; background: #7C3AED;"></div></div>
+<div class="persen">{persen:.0f}%</div>
+</div>"""
+
+                st.markdown(f'<div class="card"><h4>Spending breakdown</h4>{isi_kategori}</div>',
+                            unsafe_allow_html=True)
+
+                terbesar = max(kategori, key=kategori.get)  # kategori dengan jumlah terbesar
+                st.write(f"- Your biggest category is **{terbesar}** "
+                         f"({kategori[terbesar] / expenses * 100:.0f}% of your expenses).")
+                if frequency > 0:
+                    rata_rata = expenses / frequency
+                    st.write(f"- With {frequency} transactions, your average is "
+                             f"**{format_rupiah(rata_rata)} per transaction**.")
+
+            st.caption("The category breakdown and transaction frequency are shown for your information. "
+                       "The classification above is based on your total expenses compared with your income.")
+
 
 # ---------------------------------------------------------------------
 # 4. TAB 2: PENJELASAN MODEL
@@ -225,7 +265,9 @@ with tab_model:
     st.write(
         f"The classifier is a **{model['model_name']}** trained on a survey in which 68 respondents "
         "labelled 8 income/expense scenarios as Low, Moderate or High Spending (544 labelled examples). "
-        "Its only input is the **expense ratio** (expenses divided by income)."
+        "Its only input is the **expense ratio** (total expenses divided by income). "
+        "The category breakdown and transaction frequency in the form are not model inputs, "
+        "because the survey data did not contain them."
     )
 
     kolom1, kolom2, kolom3 = st.columns(3)
