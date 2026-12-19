@@ -101,7 +101,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 
 /* Bar skala pengeluaran */
 .skala { position: relative; display: flex; height: 16px; border-radius: 99px; margin: 30px 0 8px; }
-.penanda { position: absolute; top: -9px; width: 34px; height: 34px; margin-left: -17px;
+.penanda { position: absolute; top: -9px; width: 24px; height: 24px; margin-left: -12px;
            border-radius: 50%; background: white; border: 5px solid #2D2A4A; }
 .label-penanda { position: absolute; top: -34px; margin-left: -20px; font-weight: 700; font-size: 0.8rem; }
 
