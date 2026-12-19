@@ -1,244 +1,243 @@
-"""
-Where Did My Money Go?  -  Personal Spending Behavior Classification
-Jalankan:  streamlit run app.py
-"""
+# =====================================================================
+# Where Did My Money Go?
+# Aplikasi web sederhana untuk memprediksi perilaku pengeluaran
+# (Low / Moderate / High Spending) dari pemasukan dan pengeluaran bulanan.
+#
+# Cara menjalankan:  python -m streamlit run app.py
+# =====================================================================
+
 import json
 import numpy as np
-import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Where Did My Money Go?", page_icon="💸", layout="centered")
+st.set_page_config(page_title="Where Did My Money Go?", page_icon="💸")
 
-# ----------------------------------------------------------------- Model (tanpa scikit-learn)
+
+# ---------------------------------------------------------------------
+# 1. MEMUAT MODEL
+# Model hasil training (train_model.py) disimpan di file JSON berisi
+# angka-angka Logistic Regression. Jadi app ini tidak perlu scikit-learn.
+# ---------------------------------------------------------------------
 with open("models/model_params.json") as f:
-    ARTIFACT = json.load(f)
-CLASSES = ["Low", "Moderate", "High"]          # urutan tampilan
-BOUNDS = ARTIFACT["boundaries"]                # [[rasio, kelas_sebelum, kelas_sesudah], ...]
+    model = json.load(f)
+
+# Batas antar kelas yang dipelajari model (dalam bentuk rasio, 0.375 = 37,5%)
+batas_low_moderate = model["boundaries"][0][0]
+batas_moderate_high = model["boundaries"][1][0]
 
 
-def predict_proba(ratio: float) -> dict:
-    """Logistic Regression multinomial: standardisasi -> skor linear -> softmax."""
-    x = (ratio - ARTIFACT["scaler_mean"][0]) / ARTIFACT["scaler_scale"][0]
-    logits = np.array(ARTIFACT["coef"])[:, 0] * x + np.array(ARTIFACT["intercept"])
-    e = np.exp(logits - logits.max())
-    return dict(zip(ARTIFACT["classes"], e / e.sum()))
+def hitung_probabilitas(ratio):
+    """Mengembalikan peluang tiap kelas, contoh: {'Low': 0.95, 'Moderate': 0.05, 'High': 0.0}"""
+    # a. samakan skala input seperti saat training
+    x = (ratio - model["scaler_mean"][0]) / model["scaler_scale"][0]
+
+    # b. hitung skor tiap kelas (rumus Logistic Regression)
+    skor = np.array(model["coef"])[:, 0] * x + np.array(model["intercept"])
+
+    # c. ubah skor menjadi peluang (softmax) supaya totalnya 100%
+    skor = skor - skor.max()
+    peluang = np.exp(skor) / np.exp(skor).sum()
+
+    return dict(zip(model["classes"], peluang))
 
 
-def boundary(from_cls: str, to_cls: str):
-    for r, a, b in BOUNDS:
-        if a == from_cls and b == to_cls:
-            return r
-    return None
+def format_rupiah(angka):
+    return "Rp" + f"{angka:,.0f}".replace(",", ".")
 
 
-def rp(x: float) -> str:
-    return "Rp" + f"{x:,.0f}".replace(",", ".")
-
-
-def html(s: str):
-    """Render HTML satu baris (menghindari markdown mengira baris berindent = code block)."""
-    st.markdown(" ".join(line.strip() for line in s.splitlines()), unsafe_allow_html=True)
-
-
-# ----------------------------------------------------------------- Tema & CSS
-COLORS = {"Low": "#10B981", "Moderate": "#F59E0B", "High": "#EF4444"}
+# ---------------------------------------------------------------------
+# 2. PENGATURAN TAMPILAN (warna, emoji, teks penjelasan)
+# ---------------------------------------------------------------------
+WARNA = {"Low": "#10B981", "Moderate": "#F59E0B", "High": "#EF4444"}
 EMOJI = {"Low": "🌱", "Moderate": "⚖️", "High": "🔥"}
-MEANING = {
+ARTI = {
     "Low": "Your spending is small relative to your income. Most of your money stays with you.",
     "Moderate": "Your spending takes a balanced share of your income, with a reasonable amount left over.",
     "High": "Your spending takes up most of your income. Little is left for savings or surprises.",
 }
+URUTAN_KELAS = ["Low", "Moderate", "High"]
 
+# CSS = kode untuk mengatur gaya tampilan (warna, bentuk, jarak)
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-html, body, [class*="css"], .stApp, button, input { font-family: 'Poppins', 'Segoe UI', sans-serif !important; }seram
-.stApp { background: linear-gradient(160deg, #F6F4FF 0%, #EAF4FF 55%, #F6F4FF 100%); }
-/* sembunyikan bar atas (Fork, GitHub, menu), garis dekorasi, footer, dan badge hosting */
-#MainMenu, footer, header, [data-testid="stHeader"], [data-testid="stToolbar"],
-[data-testid="stDecoration"], [data-testid="stStatusWidget"], .stAppDeployButton,
-[class*="viewerBadge"], [class*="profileContainer"] { display: none !important; visibility: hidden !important; }
-.block-container { padding-top: 1.2rem; padding-bottom: 3rem; max-width: 720px; }
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
 
-/* hero */
-.hero { background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 55%, #EC4899 120%);
-        border-radius: 26px; padding: 30px 28px; color: #fff; margin-bottom: 18px;
-        box-shadow: 0 18px 40px -16px rgba(79,70,229,.65); position: relative; overflow: hidden; }
-.hero:after { content:""; position:absolute; right:-40px; top:-40px; width:180px; height:180px;
-              background: rgba(255,255,255,.12); border-radius: 50%; }
-.hero h1 { margin: 0; font-size: 1.9rem; font-weight: 800; line-height: 1.2; color:#fff; }
-.hero p  { margin: 8px 0 0; opacity: .9; font-size: .98rem; }
-.chip { display:inline-block; background: rgba(255,255,255,.18); padding: 4px 12px; border-radius: 99px;
-        font-size: .75rem; font-weight: 600; margin-bottom: 12px; letter-spacing:.3px; }
+/* Font dan warna latar */
+html, body, .stApp, button, input { font-family: 'Poppins', sans-serif !important; }
+.stApp { background: linear-gradient(160deg, #F6F4FF, #EAF4FF); }
+.block-container { max-width: 720px; padding-top: 1.2rem; }
 
-/* cards */
-.card { background:#fff; border-radius: 20px; padding: 20px 22px; box-shadow: 0 10px 30px -14px rgba(45,42,74,.25);
-        border: 1px solid rgba(124,58,237,.08); margin-bottom: 14px; }
-.card h4 { margin: 0 0 10px; font-size: .95rem; font-weight: 700; color:#2D2A4A; }
-.sub { color:#7B7899; font-size:.82rem; }
+/* Sembunyikan bar atas dan footer bawaan Streamlit */
+header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration"],
+[class*="viewerBadge"] { display: none !important; }
 
-/* inputs */
-.stNumberInput label p { font-weight: 600; color:#2D2A4A; font-size:.92rem; }
-.stNumberInput input { border-radius: 14px !important; font-weight: 600; font-size: 1.05rem; }
-div[data-baseweb="input"] { border-radius: 14px !important; background:#fff; }
-.stButton > button { width:100%; border:0; border-radius: 16px; padding: 14px 0; font-weight: 700; font-size: 1rem;
-        background: linear-gradient(135deg, #4F46E5, #7C3AED); color:#fff;
-        box-shadow: 0 12px 24px -10px rgba(79,70,229,.7); transition: transform .15s ease; }
-.stButton > button:hover { transform: translateY(-2px); color:#fff; border:0; }
-.stButton > button:active { transform: translateY(0); }
+/* Kotak judul di atas */
+.header { background: linear-gradient(135deg, #4F46E5, #7C3AED, #EC4899); color: white;
+          border-radius: 24px; padding: 28px; margin-bottom: 16px; }
+.header h1 { margin: 0; font-size: 1.8rem; color: white; }
+.header p { margin: 8px 0 0; opacity: 0.9; }
 
-/* tabs */
-.stTabs [data-baseweb="tab-list"] { gap: 6px; background: rgba(255,255,255,.7); padding: 6px; border-radius: 16px; }
-.stTabs [data-baseweb="tab"] { border-radius: 12px; padding: 8px 16px; font-weight: 600; }
-.stTabs [aria-selected="true"] { background: #EDE9FE; color:#4F46E5; }
-.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display:none; }
+/* Kartu putih */
+.card { background: white; border-radius: 18px; padding: 18px 20px; margin-bottom: 14px;
+        box-shadow: 0 8px 24px -12px rgba(45, 42, 74, 0.3); }
+.card h4 { margin: 0 0 10px; }
 
-/* result */
-.result { border-radius: 24px; padding: 26px 20px; text-align:center; color:#fff; margin: 6px 0 14px;
-          box-shadow: 0 18px 36px -16px var(--c); background: linear-gradient(135deg, var(--c), var(--c2)); }
-.result .e { font-size: 2.6rem; line-height:1; }
-.result .l { font-size: .8rem; opacity:.9; letter-spacing:.6px; text-transform:uppercase; margin-top:6px; }
-.result .t { font-size: 2.1rem; font-weight: 800; line-height:1.15; }
-.result .c { display:inline-block; margin-top:10px; background: rgba(255,255,255,.22); padding: 4px 14px;
-             border-radius: 99px; font-size:.82rem; font-weight:600; }
+/* Kotak hasil prediksi */
+.hasil { border-radius: 22px; padding: 24px; text-align: center; color: white; margin-bottom: 14px; }
+.hasil .judul { font-size: 2rem; font-weight: 800; }
 
-/* stats */
-.stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
-.stat { background:#fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 30px -14px rgba(45,42,74,.25); }
-.stat .k { font-size:.75rem; color:#7B7899; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
-.stat .v { font-size:1.15rem; font-weight:700; color:#2D2A4A; margin-top:2px; }
-.stat .s { font-size:.78rem; color:#7B7899; }
+/* Tombol */
+.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 12px 0; font-weight: 700;
+                     color: white; background: linear-gradient(135deg, #4F46E5, #7C3AED); }
+.stButton > button:hover { color: white; border: 0; }
 
-/* meter */
-.meter { position:relative; height: 16px; border-radius: 99px; overflow: visible; display:flex; margin: 26px 0 8px; }
-.meter .z { height:100%; }
-.meter .z:first-child { border-radius: 99px 0 0 99px; } .meter .z:last-of-type { border-radius: 0 99px 99px 0; }
-.pin { position:absolute; top:-9px; transform: translateX(-50%); width: 34px; height: 34px; border-radius: 50%;
-       background:#fff; border: 5px solid #2D2A4A; box-shadow: 0 6px 14px rgba(0,0,0,.25); }
-.pin-label { position:absolute; top:-34px; transform: translateX(-50%); font-size:.75rem; font-weight:700;
-             color:#2D2A4A; white-space:nowrap; }
-.mlabels { display:flex; justify-content:space-between; font-size:.74rem; color:#7B7899; font-weight:600; }
+/* Kartu angka (st.metric) */
+[data-testid="stMetric"] { background: white; border-radius: 16px; padding: 12px 16px;
+                           box-shadow: 0 8px 24px -12px rgba(45, 42, 74, 0.3); }
 
-/* prob bars */
-.pb { display:flex; align-items:center; gap:10px; margin: 9px 0; font-size:.88rem; font-weight:600; color:#2D2A4A; }
-.pb .n { width: 86px; } .pb .b { flex:1; height: 12px; background:#EEEAF9; border-radius:99px; overflow:hidden; }
-.pb .f { height:100%; border-radius:99px; } .pb .p { width: 44px; text-align:right; }
+/* Bar skala pengeluaran */
+.skala { position: relative; display: flex; height: 16px; border-radius: 99px; margin: 30px 0 8px; }
+.penanda { position: absolute; top: -9px; width: 34px; height: 34px; margin-left: -17px;
+           border-radius: 50%; background: white; border: 5px solid #2D2A4A; }
+.label-penanda { position: absolute; top: -34px; margin-left: -20px; font-weight: 700; font-size: 0.8rem; }
 
-.note { background:#EEF2FF; border-radius: 16px; padding: 14px 16px; font-size:.88rem; color:#3B3A66; }
-.note b { color:#4F46E5; }
-.lim li { margin-bottom: 6px; color:#3B3A66; font-size:.9rem; }
+/* Bar peluang tiap kelas */
+.baris { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 600; }
+.baris .nama { width: 100px; }
+.baris .bar { flex: 1; height: 12px; background: #EEEAF9; border-radius: 99px; overflow: hidden; }
+.baris .isi { height: 100%; }
+.baris .persen { width: 45px; text-align: right; }
 </style>
 """, unsafe_allow_html=True)
 
-# ----------------------------------------------------------------- Hero
-html("""
-<div class="hero">
-  <span class="chip">AI-POWERED · MACHINE LEARNING</span>
-  <h1>Where Did My Money Go? 💸</h1>
-  <p>Understand your spending behavior with AI. Enter your income and expenses, and the model tells you
-  whether your spending is Low, Moderate, or High.</p>
+# Catatan: teks HTML di bawah sengaja ditulis tanpa indentasi dan tanpa baris kosong,
+# karena kalau menjorok 4 spasi, Streamlit menganggapnya sebagai blok kode.
+
+st.markdown("""
+<div class="header">
+<h1>Where Did My Money Go? 💸</h1>
+<p>Understand your spending behavior with AI. Enter your income and expenses, and the model
+will tell you whether your spending is Low, Moderate, or High.</p>
 </div>
-""")
+""", unsafe_allow_html=True)
 
-tab_app, tab_model = st.tabs(["✨ Analyze my spending", "🧠 About the model"])
+tab_prediksi, tab_model = st.tabs(["Analyze my spending", "About the model"])
 
-# ----------------------------------------------------------------- Tab 1
-with tab_app:
-    income = st.number_input("Monthly income (Rp)", min_value=0, value=5_000_000, step=100_000, format="%d")
-    st.caption(f"= {rp(income)}")
-    expenses = st.number_input("Monthly expenses (Rp)", min_value=0, value=3_500_000, step=100_000, format="%d")
-    st.caption(f"= {rp(expenses)}")
 
-    if st.button("Predict my spending behavior", type="primary"):
-        if income <= 0:
+# ---------------------------------------------------------------------
+# 3. TAB 1: FORM INPUT DAN HASIL PREDIKSI
+# ---------------------------------------------------------------------
+with tab_prediksi:
+    income = st.number_input("Monthly income (Rp)", min_value=0, value=5000000, step=100000)
+    st.caption("= " + format_rupiah(income))
+
+    expenses = st.number_input("Monthly expenses (Rp)", min_value=0, value=3500000, step=100000)
+    st.caption("= " + format_rupiah(expenses))
+
+    tombol = st.button("Predict my spending behavior")
+
+    if tombol:
+        if income == 0:
             st.error("Monthly income must be greater than 0.")
         else:
-            ratio = expenses / income
-            proba = predict_proba(ratio)
-            pred = max(proba, key=proba.get)
-            col = COLORS[pred]
+            # --- Hitung rasio dan prediksi ---
+            ratio = expenses / income                      # contoh: 3.500.000 / 5.000.000 = 0.7
+            peluang = hitung_probabilitas(ratio)
+            prediksi = max(peluang, key=peluang.get)       # kelas dengan peluang terbesar
+            warna = WARNA[prediksi]
+            sisa = income - expenses
 
-            html(f"""
-            <div class="result" style="--c:{col};--c2:{col}CC">
-              <div class="e">{EMOJI[pred]}</div>
-              <div class="l">Predicted classification</div>
-              <div class="t">{pred} Spending</div>
-              <div class="c">Model confidence: {proba[pred]*100:.0f}%</div>
-            </div>
-            """)
-            html(f'<div class="card"><div style="color:#3B3A66;font-size:.95rem">{MEANING[pred]}</div></div>')
+            # --- Kotak hasil utama ---
+            st.markdown(f"""
+<div class="hasil" style="background: linear-gradient(135deg, {warna}, {warna}CC);">
+<div style="font-size: 2.5rem;">{EMOJI[prediksi]}</div>
+<div>Predicted classification</div>
+<div class="judul">{prediksi} Spending</div>
+<div>Model confidence: {peluang[prediksi] * 100:.0f}%</div>
+</div>
+""", unsafe_allow_html=True)
+
+            st.write(ARTI[prediksi])
 
             if expenses > income:
                 st.warning("Your expenses are larger than your income. The model has never seen "
                            "such a case in its training data, so treat this result as indicative only.")
 
-            html(f"""
-            <div class="stats">
-              <div class="stat"><div class="k">Income</div><div class="v">{rp(income)}</div></div>
-              <div class="stat"><div class="k">Expenses</div><div class="v">{rp(expenses)}</div>
-                   <div class="s">{ratio*100:.0f}% of income</div></div>
-              <div class="stat"><div class="k">Remaining</div>
-                   <div class="v" style="color:{'#EF4444' if income-expenses<0 else '#2D2A4A'}">{rp(income-expenses)}</div></div>
-            </div>
-            """)
+            # --- Tiga kartu angka ---
+            kolom1, kolom2, kolom3 = st.columns(3)
+            kolom1.metric("Income", format_rupiah(income))
+            kolom2.metric("Expenses", format_rupiah(expenses), f"{ratio * 100:.0f}% of income", delta_color="off")
+            kolom3.metric("Remaining", format_rupiah(sisa))
 
-            # Meter: posisi rasio pengeluaran di antara zona Low / Moderate / High
-            b1, b2 = boundary("Low", "Moderate"), boundary("Moderate", "High")
-            if b1 and b2:
-                pos = min(max(ratio, 0), 1) * 100
-                over = " (over 100%)" if ratio > 1 else ""
-                html(f"""
-                <div class="card"><h4>Where you sit on the spending scale</h4>
-                  <div class="meter">
-                    <div class="z" style="width:{b1*100:.1f}%;background:{COLORS['Low']}"></div>
-                    <div class="z" style="width:{(b2-b1)*100:.1f}%;background:{COLORS['Moderate']}"></div>
-                    <div class="z" style="width:{(1-b2)*100:.1f}%;background:{COLORS['High']}"></div>
-                    <div class="pin-label" style="left:{pos:.1f}%">{ratio*100:.0f}%{over}</div>
-                    <div class="pin" style="left:{pos:.1f}%"></div>
-                  </div>
-                  <div class="mlabels"><span>0%</span><span>Low</span><span>{b1*100:.0f}%</span>
-                    <span>Moderate</span><span>{b2*100:.0f}%</span><span>High</span><span>100%</span></div>
-                </div>
-                """)
+            # --- Bar skala: di mana posisi kamu di antara Low, Moderate, High ---
+            lebar_low = batas_low_moderate * 100
+            lebar_moderate = (batas_moderate_high - batas_low_moderate) * 100
+            lebar_high = (1 - batas_moderate_high) * 100
+            posisi = min(ratio, 1) * 100                   # maksimal 100% supaya penanda tidak keluar bar
 
-            bars = "".join(
-                f'<div class="pb"><div class="n">{EMOJI[c]} {c}</div>'
-                f'<div class="b"><div class="f" style="width:{proba[c]*100:.1f}%;background:{COLORS[c]}"></div></div>'
-                f'<div class="p">{proba[c]*100:.0f}%</div></div>' for c in CLASSES)
-            html(f'<div class="card"><h4>Probability for each class</h4>{bars}</div>')
+            st.markdown(f"""
+<div class="card">
+<h4>Where you sit on the spending scale</h4>
+<div class="skala">
+<div style="width: {lebar_low}%; background: {WARNA['Low']}; border-radius: 99px 0 0 99px;"></div>
+<div style="width: {lebar_moderate}%; background: {WARNA['Moderate']};"></div>
+<div style="width: {lebar_high}%; background: {WARNA['High']}; border-radius: 0 99px 99px 0;"></div>
+<div class="label-penanda" style="left: {posisi}%;">{ratio * 100:.0f}%</div>
+<div class="penanda" style="left: {posisi}%;"></div>
+</div>
+Low: below {batas_low_moderate * 100:.0f}% &nbsp;|&nbsp;
+Moderate: {batas_low_moderate * 100:.0f}% to {batas_moderate_high * 100:.0f}% &nbsp;|&nbsp;
+High: above {batas_moderate_high * 100:.0f}%
+</div>
+""", unsafe_allow_html=True)
 
-            if b1 and b2:
-                html(f"""
-                <div class="note">With an income of <b>{rp(income)}</b>, the model considers spending
-                <b>below {rp(income*b1)}</b> as Low, <b>{rp(income*b1)} – {rp(income*b2)}</b> as Moderate,
-                and <b>above {rp(income*b2)}</b> as High.</div>
-                """)
+            # --- Bar peluang tiap kelas ---
+            isi_bar = ""
+            for kelas in URUTAN_KELAS:
+                persen = peluang[kelas] * 100
+                isi_bar += f"""<div class="baris">
+<div class="nama">{EMOJI[kelas]} {kelas}</div>
+<div class="bar"><div class="isi" style="width: {persen}%; background: {WARNA[kelas]};"></div></div>
+<div class="persen">{persen:.0f}%</div>
+</div>"""
 
-# ----------------------------------------------------------------- Tab 2
+            st.markdown(f'<div class="card"><h4>Probability for each class</h4>{isi_bar}</div>',
+                        unsafe_allow_html=True)
+
+            # --- Penjelasan batas dalam rupiah ---
+            st.info(
+                f"With an income of {format_rupiah(income)}, the model considers spending "
+                f"below {format_rupiah(income * batas_low_moderate)} as Low, "
+                f"{format_rupiah(income * batas_low_moderate)} to {format_rupiah(income * batas_moderate_high)} as Moderate, "
+                f"and above {format_rupiah(income * batas_moderate_high)} as High."
+            )
+
+
+# ---------------------------------------------------------------------
+# 4. TAB 2: PENJELASAN MODEL
+# ---------------------------------------------------------------------
 with tab_model:
-    html(f"""
-    <div class="card"><h4>How it works</h4>
-      <div style="color:#3B3A66;font-size:.92rem">The classifier is a <b>{ARTIFACT['model_name']}</b> trained on a
-      survey in which 68 respondents labelled 8 income/expense scenarios as Low, Moderate or High Spending
-      (544 labelled examples). Its only input is the <b>expense ratio</b> (expenses ÷ income).</div></div>
-    <div class="stats">
-      <div class="stat"><div class="k">Macro-F1 (unseen cases)</div><div class="v">{ARTIFACT['loco_f1_macro']:.3f}</div></div>
-      <div class="stat"><div class="k">Hold-out accuracy</div><div class="v">{ARTIFACT['holdout_accuracy']:.3f}</div></div>
-      <div class="stat"><div class="k">Max possible accuracy</div><div class="v">{ARTIFACT['ceiling_accuracy']:.3f}</div></div>
-    </div>
-    <div class="sub" style="margin:-4px 0 14px">The maximum possible accuracy is limited because respondents
-    did not always agree on the label of the same scenario.</div>
-    """)
+    st.subheader("About the model")
+    st.write(
+        f"The classifier is a **{model['model_name']}** trained on a survey in which 68 respondents "
+        "labelled 8 income/expense scenarios as Low, Moderate or High Spending (544 labelled examples). "
+        "Its only input is the **expense ratio** (expenses divided by income)."
+    )
+
+    kolom1, kolom2, kolom3 = st.columns(3)
+    kolom1.metric("Macro-F1 (unseen cases)", f"{model['loco_f1_macro']:.3f}")
+    kolom2.metric("Hold-out accuracy", f"{model['holdout_accuracy']:.3f}")
+    kolom3.metric("Max possible accuracy", f"{model['ceiling_accuracy']:.3f}")
+    st.caption("The maximum possible accuracy is limited because respondents did not always "
+               "agree on the label of the same scenario.")
 
     st.image("outputs/probability_curve.png", caption="How the model's probabilities change with the expense ratio")
     st.image("outputs/confusion_matrix.png", caption="Confusion matrix")
     st.image("outputs/model_comparison.png", caption="Comparison of the algorithms")
 
-    html("""
-    <div class="card"><h4>Limitations</h4><ul class="lim" style="padding-left:18px;margin:0">
-      <li>The labels reflect the <b>opinions of 68 respondents</b>, mostly students aged 20 or younger.</li>
-      <li>Only <b>8 scenarios</b> were rated, so no example lies between 25% and 50% or between 50% and 75%
-          of income. The exact class boundaries are therefore estimates.</li>
-      <li>The model classifies spending <i>relative to income</i>; it is not financial advice.</li>
-    </ul></div>
-    """)
+    st.subheader("Limitations")
+    st.markdown("""
+- The labels reflect the opinions of 68 respondents, mostly students aged 20 or younger.
+- Only 8 scenarios were rated, so no example lies between 25% and 50% or between 50% and 75% of income. The exact class boundaries are therefore estimates.
+- The model classifies spending relative to income. It is not financial advice.
+""")
