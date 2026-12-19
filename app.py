@@ -87,7 +87,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 .hasil .judul { font-size: 2rem; font-weight: 800; }
 
 /* Tombol */
-.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 12px 0; font-weight: 700;
+.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 12px 3px; font-weight: 700;
                      color: white; background: linear-gradient(135deg, #4F46E5, #7C3AED); }
 .stButton > button:hover { color: white; border: 0; }
 
