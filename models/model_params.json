@@ -1,0 +1,48 @@
+{
+  "model_name": "Logistic Regression",
+  "features": [
+    "expense_ratio"
+  ],
+  "classes": [
+    "High",
+    "Low",
+    "Moderate"
+  ],
+  "scaler_mean": [
+    0.5499999999999999
+  ],
+  "scaler_scale": [
+    0.23584952830141512
+  ],
+  "coef": [
+    [
+      3.284862083430532
+    ],
+    [
+      -3.6212053289747406
+    ],
+    [
+      0.3363432455441985
+    ]
+  ],
+  "intercept": [
+    -0.06978184047651718,
+    -1.4411838874705378,
+    1.5109657279470665
+  ],
+  "loco_f1_macro": 0.8774936586472388,
+  "holdout_accuracy": 0.7678571428571429,
+  "ceiling_accuracy": 0.8731617647058824,
+  "boundaries": [
+    [
+      0.375,
+      "Low",
+      "Moderate"
+    ],
+    [
+      0.68,
+      "Moderate",
+      "High"
+    ]
+  ]
+}
