@@ -146,9 +146,6 @@ with tab_prediksi:
     expenses = food + transportation + shopping + entertainment + other
     st.markdown("**Total expenses: " + format_rupiah(expenses) + "**")
 
-    frequency = st.number_input("Transaction frequency (number of transactions per month)",
-                                min_value=0, value=60, step=1)
-
     tombol = st.button("Predict my spending behavior")
 
     if tombol:
@@ -248,12 +245,8 @@ High: above {batas_moderate_high * 100:.0f}%
                 terbesar = max(kategori, key=kategori.get)  # kategori dengan jumlah terbesar
                 st.write(f"- Your biggest category is **{terbesar}** "
                          f"({kategori[terbesar] / expenses * 100:.0f}% of your expenses).")
-                if frequency > 0:
-                    rata_rata = expenses / frequency
-                    st.write(f"- With {frequency} transactions, your average is "
-                             f"**{format_rupiah(rata_rata)} per transaction**.")
-
-            st.caption("The category breakdown and transaction frequency are shown for your information. "
+                
+                st.caption("The category breakdown is shown for your information. "
                        "The classification above is based on your total expenses compared with your income.")
 
 
@@ -266,7 +259,7 @@ with tab_model:
         f"The classifier is a **{model['model_name']}** trained on a survey in which 68 respondents "
         "labelled 8 income/expense scenarios as Low, Moderate or High Spending (544 labelled examples). "
         "Its only input is the **expense ratio** (total expenses divided by income). "
-        "The category breakdown and transaction frequency in the form are not model inputs, "
+        "The category breakdown in the form is not a model input, "
         "because the survey data did not contain them."
     )
 
