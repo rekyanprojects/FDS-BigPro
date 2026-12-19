@@ -73,7 +73,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 
 /* Kotak judul di atas */
 .header { background: linear-gradient(135deg, #4F46E5, #7C3AED, #EC4899); color: white;
-          border-radius: 24px; padding: 28px; margin-bottom: 16px; }
+          border-radius: 24px; padding: 25px; margin-bottom: 16px; }
 .header h1 { margin: 0; font-size: 1.8rem; color: white; }
 .header p { margin: 8px 0 0; opacity: 0.9; }
 
