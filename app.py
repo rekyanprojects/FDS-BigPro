@@ -37,7 +37,7 @@ def rp(x: float) -> str:
 
 def html(s: str):
     """Render HTML satu baris (menghindari markdown mengira baris berindent = code block)."""
-    st.markdown("".join(line.strip() for line in s.splitlines()), unsafe_allow_html=True)
+    st.markdown(" ".join(line.strip() for line in s.splitlines()), unsafe_allow_html=True)
 
 
 # ----------------------------------------------------------------- Tema & CSS
@@ -52,7 +52,7 @@ MEANING = {
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-html, body, [class*="css"], .stApp, button, input { font-family: 'Poppins', 'Segoe UI', sans-serif !important; }
+html, body, [class*="css"], .stApp, button, input { font-family: 'Poppins', 'Segoe UI', sans-serif !important; }seram
 .stApp { background: linear-gradient(160deg, #F6F4FF 0%, #EAF4FF 55%, #F6F4FF 100%); }
 /* sembunyikan bar atas (Fork, GitHub, menu), garis dekorasi, footer, dan badge hosting */
 #MainMenu, footer, header, [data-testid="stHeader"], [data-testid="stToolbar"],
