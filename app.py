@@ -228,9 +228,18 @@ High: above {batas_moderate_high * 100:.0f}%
         st.markdown(f'<div class="card"><h4>Spending breakdown</h4>{isi_kategori}</div>',
                     unsafe_allow_html=True)
 
-        terbesar = max(kategori, key=kategori.get)  # kategori dengan jumlah terbesar
-        st.write(f"- Your biggest category is **{terbesar}** "
-                 f"({kategori[terbesar] / expenses * 100:.0f}% of your expenses).")
+        # Cari kategori terbesar. Kalau ada beberapa kategori yang sama besar, semuanya ditampilkan.
+        jumlah_terbesar = max(kategori.values())
+        daftar_terbesar = [nama for nama, jumlah in kategori.items() if jumlah == jumlah_terbesar]
+        persen_terbesar = jumlah_terbesar / expenses * 100
+
+        if len(daftar_terbesar) == 1:
+            st.write(f"- Your biggest category is **{daftar_terbesar[0]}** "
+                     f"({persen_terbesar:.0f}% of your expenses).")
+        else:
+            nama_gabungan = ", ".join(daftar_terbesar[:-1]) + " and " + daftar_terbesar[-1]
+            st.write(f"- Your biggest categories are **{nama_gabungan}** "
+                     f"({persen_terbesar:.0f}% of your expenses each).")
 
     st.caption("The category breakdown is shown for your information. "
                "The classification above is based on your total expenses compared with your income.")
