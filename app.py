@@ -65,7 +65,7 @@ st.markdown("""
 /* Font dan warna latar */
 html, body, .stApp, button, input { font-family: 'Poppins', sans-serif !important; }
 .stApp { background: linear-gradient(160deg, #F6F4FF, #EAF4FF); }
-.block-container { max-width: 720px; padding-top: 1.2rem; }
+.block-container, [data-testid="stMainBlockContainer"] { max-width: 720px; padding-top: 0.5rem !important; }
 
 /* Sembunyikan bar atas dan footer bawaan Streamlit */
 header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration"],
@@ -73,7 +73,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 
 /* Kotak judul di atas */
 .header { background: linear-gradient(135deg, #4F46E5, #7C3AED, #EC4899); color: white;
-          border-radius: 24px; padding: 20px 25px; margin-bottom: 16px; }
+          border-radius: 24px; padding: 28px; margin-bottom: 16px; }
 .header h1 { margin: 0; font-size: 1.8rem; color: white; }
 .header p { margin: 8px 0 0; opacity: 0.9; }
 
@@ -102,7 +102,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 /* Bar skala pengeluaran */
 .skala { position: relative; display: flex; height: 16px; border-radius: 99px; margin: 30px 0 8px; }
 .penanda { position: absolute; top: -9px; width: 34px; height: 34px; margin-left: -17px;
-           border-radius: 50%; background: white; border: 3px solid #2D2A4A; }
+           border-radius: 50%; background: white; border: 5px solid #2D2A4A; }
 .label-penanda { position: absolute; top: -34px; margin-left: -20px; font-weight: 700; font-size: 0.8rem; }
 
 /* Bar peluang tiap kelas */
@@ -111,6 +111,10 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 .baris .bar { flex: 1; height: 12px; background: #EEEAF9; border-radius: 99px; overflow: hidden; }
 .baris .isi { height: 100%; }
 .baris .persen { width: 45px; text-align: right; }
+
+/* Animasi: kartu hasil muncul dari kanan */
+@keyframes masuk { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+.hasil, .card { animation: masuk 0.5s ease; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -131,36 +135,21 @@ tab_prediksi, tab_model = st.tabs(["Analyze my spending", "About the model"])
 # ---------------------------------------------------------------------
 # 3. TAB 1: FORM INPUT DAN HASIL PREDIKSI
 # ---------------------------------------------------------------------
-with tab_prediksi:
-    income = st.number_input("Monthly income (Rp)", min_value=0, value=5000000, step=100000)
-    st.caption("= " + format_rupiah(income))
+def tampilkan_hasil(income, expenses, kategori):
+    """Menampilkan semua hasil prediksi (dipanggil setelah tombol ditekan)."""
+    if income == 0:
+        st.error("Monthly income must be greater than 0.")
+        return
 
-    # Pengeluaran dipecah per kategori, lalu dijumlahkan menjadi total pengeluaran
-    st.markdown("**Monthly expenses by category**")
-    food = st.number_input("Food (Rp)", min_value=0, value=1000000, step=50000)
-    transportation = st.number_input("Transportation (Rp)", min_value=0, value=500000, step=50000)
-    shopping = st.number_input("Shopping (Rp)", min_value=0, value=1000000, step=50000)
-    entertainment = st.number_input("Entertainment (Rp)", min_value=0, value=500000, step=50000)
-    other = st.number_input("Other (Rp)", min_value=0, value=500000, step=50000)
+    # --- Hitung rasio dan prediksi ---
+    ratio = expenses / income                      # contoh: 3.500.000 / 5.000.000 = 0.7
+    peluang = hitung_probabilitas(ratio)
+    prediksi = max(peluang, key=peluang.get)       # kelas dengan peluang terbesar
+    warna = WARNA[prediksi]
+    sisa = income - expenses
 
-    expenses = food + transportation + shopping + entertainment + other
-    st.markdown("**Total expenses: " + format_rupiah(expenses) + "**")
-
-    tombol = st.button("Predict my spending behavior")
-
-    if tombol:
-        if income == 0:
-            st.error("Monthly income must be greater than 0.")
-        else:
-            # --- Hitung rasio dan prediksi ---
-            ratio = expenses / income                      # contoh: 3.500.000 / 5.000.000 = 0.7
-            peluang = hitung_probabilitas(ratio)
-            prediksi = max(peluang, key=peluang.get)       # kelas dengan peluang terbesar
-            warna = WARNA[prediksi]
-            sisa = income - expenses
-
-            # --- Kotak hasil utama ---
-            st.markdown(f"""
+    # --- Kotak hasil utama ---
+    st.markdown(f"""
 <div class="hasil" style="background: linear-gradient(135deg, {warna}, {warna}CC);">
 <div style="font-size: 2.5rem;">{EMOJI[prediksi]}</div>
 <div>Predicted classification</div>
@@ -169,25 +158,25 @@ with tab_prediksi:
 </div>
 """, unsafe_allow_html=True)
 
-            st.write(ARTI[prediksi])
+    st.write(ARTI[prediksi])
 
-            if expenses > income:
-                st.warning("Your expenses are larger than your income. The model has never seen "
-                           "such a case in its training data, so treat this result as indicative only.")
+    if expenses > income:
+        st.warning("Your expenses are larger than your income. The model has never seen "
+                   "such a case in its training data, so treat this result as indicative only.")
 
-            # --- Tiga kartu angka ---
-            kolom1, kolom2, kolom3 = st.columns(3)
-            kolom1.metric("Income", format_rupiah(income))
-            kolom2.metric("Expenses", format_rupiah(expenses), f"{ratio * 100:.0f}% of income", delta_color="off")
-            kolom3.metric("Remaining", format_rupiah(sisa))
+    # --- Tiga kartu angka ---
+    kolom1, kolom2, kolom3 = st.columns(3)
+    kolom1.metric("Income", format_rupiah(income))
+    kolom2.metric("Expenses", format_rupiah(expenses), f"{ratio * 100:.0f}% of income", delta_color="off")
+    kolom3.metric("Remaining", format_rupiah(sisa))
 
-            # --- Bar skala: di mana posisi kamu di antara Low, Moderate, High ---
-            lebar_low = batas_low_moderate * 100
-            lebar_moderate = (batas_moderate_high - batas_low_moderate) * 100
-            lebar_high = (1 - batas_moderate_high) * 100
-            posisi = min(ratio, 1) * 100                   # maksimal 100% supaya penanda tidak keluar bar
+    # --- Bar skala: di mana posisi kamu di antara Low, Moderate, High ---
+    lebar_low = batas_low_moderate * 100
+    lebar_moderate = (batas_moderate_high - batas_low_moderate) * 100
+    lebar_high = (1 - batas_moderate_high) * 100
+    posisi = min(ratio, 1) * 100                   # maksimal 100% supaya penanda tidak keluar bar
 
-            st.markdown(f"""
+    st.markdown(f"""
 <div class="card">
 <h4>Where you sit on the spending scale</h4>
 <div class="skala">
@@ -203,51 +192,98 @@ High: above {batas_moderate_high * 100:.0f}%
 </div>
 """, unsafe_allow_html=True)
 
-            # --- Bar peluang tiap kelas ---
-            isi_bar = ""
-            for kelas in URUTAN_KELAS:
-                persen = peluang[kelas] * 100
-                isi_bar += f"""<div class="baris">
+    # --- Bar peluang tiap kelas ---
+    isi_bar = ""
+    for kelas in URUTAN_KELAS:
+        persen = peluang[kelas] * 100
+        isi_bar += f"""<div class="baris">
 <div class="nama">{EMOJI[kelas]} {kelas}</div>
 <div class="bar"><div class="isi" style="width: {persen}%; background: {WARNA[kelas]};"></div></div>
 <div class="persen">{persen:.0f}%</div>
 </div>"""
 
-            st.markdown(f'<div class="card"><h4>Probability for each class</h4>{isi_bar}</div>',
-                        unsafe_allow_html=True)
+    st.markdown(f'<div class="card"><h4>Probability for each class</h4>{isi_bar}</div>',
+                unsafe_allow_html=True)
 
-            # --- Penjelasan batas dalam rupiah ---
-            st.info(
-                f"With an income of {format_rupiah(income)}, the model considers spending "
-                f"below {format_rupiah(income * batas_low_moderate)} as Low, "
-                f"{format_rupiah(income * batas_low_moderate)} to {format_rupiah(income * batas_moderate_high)} as Moderate, "
-                f"and above {format_rupiah(income * batas_moderate_high)} as High."
-            )
+    # --- Penjelasan batas dalam rupiah ---
+    st.info(
+        f"With an income of {format_rupiah(income)}, the model considers spending "
+        f"below {format_rupiah(income * batas_low_moderate)} as Low, "
+        f"{format_rupiah(income * batas_low_moderate)} to {format_rupiah(income * batas_moderate_high)} as Moderate, "
+        f"and above {format_rupiah(income * batas_moderate_high)} as High."
+    )
 
-            # --- Rincian pengeluaran per kategori ---
-            # Bagian ini hanya perhitungan biasa (bukan Machine Learning).
-            kategori = {"Food": food, "Transportation": transportation, "Shopping": shopping,
-                        "Entertainment": entertainment, "Other": other}
-
-            if expenses > 0:
-                isi_kategori = ""
-                for nama, jumlah in kategori.items():
-                    persen = jumlah / expenses * 100       # porsi kategori terhadap total pengeluaran
-                    isi_kategori += f"""<div class="baris">
+    # --- Rincian pengeluaran per kategori ---
+    # Bagian ini hanya perhitungan biasa (bukan Machine Learning).
+    if expenses > 0:
+        isi_kategori = ""
+        for nama, jumlah in kategori.items():
+            persen = jumlah / expenses * 100       # porsi kategori terhadap total pengeluaran
+            isi_kategori += f"""<div class="baris">
 <div class="nama">{nama}</div>
 <div class="bar"><div class="isi" style="width: {persen}%; background: #7C3AED;"></div></div>
 <div class="persen">{persen:.0f}%</div>
 </div>"""
 
-                st.markdown(f'<div class="card"><h4>Spending breakdown</h4>{isi_kategori}</div>',
-                            unsafe_allow_html=True)
+        st.markdown(f'<div class="card"><h4>Spending breakdown</h4>{isi_kategori}</div>',
+                    unsafe_allow_html=True)
 
-                terbesar = max(kategori, key=kategori.get)  # kategori dengan jumlah terbesar
-                st.write(f"- Your biggest category is **{terbesar}** "
-                         f"({kategori[terbesar] / expenses * 100:.0f}% of your expenses).")
-                
-                st.caption("The category breakdown is shown for your information. "
-                       "The classification above is based on your total expenses compared with your income.")
+        terbesar = max(kategori, key=kategori.get)  # kategori dengan jumlah terbesar
+        st.write(f"- Your biggest category is **{terbesar}** "
+                 f"({kategori[terbesar] / expenses * 100:.0f}% of your expenses).")
+
+    st.caption("The category breakdown is shown for your information. "
+               "The classification above is based on your total expenses compared with your income.")
+
+
+with tab_prediksi:
+    # session_state = "memori" Streamlit antar klik.
+    # Dipakai untuk mengingat apakah tombol Predict sudah pernah ditekan.
+    if "sudah_prediksi" not in st.session_state:
+        st.session_state["sudah_prediksi"] = False
+    sudah_prediksi = st.session_state["sudah_prediksi"]
+
+    # Sebelum prediksi: halaman sempit dan di tengah (720px).
+    # Sesudah prediksi : halaman dilebarkan (1200px) supaya muat dua kolom.
+    # Ubah angka ini kalau mau lebih lebar atau lebih sempit.
+    lebar_halaman = "1200px" if sudah_prediksi else "720px"
+    st.markdown("<style>.block-container, [data-testid='stMainBlockContainer'] "
+                "{ max-width: " + lebar_halaman + " !important; }</style>", unsafe_allow_html=True)
+
+    # Sesudah prediksi: kiri = form, kanan = hasil. (Di HP, kolom otomatis tersusun ke bawah.)
+    if sudah_prediksi:
+        kolom_form, kolom_hasil = st.columns(2, gap="large")
+    else:
+        kolom_form = st.container()
+        kolom_hasil = None
+
+    # --- Form input ---
+    # "key" dipakai supaya isian tidak hilang saat tampilan berpindah ke dua kolom.
+    with kolom_form:
+        income = st.number_input("Monthly income (Rp)", min_value=0, value=5000000, step=100000, key="income")
+        st.caption("= " + format_rupiah(income))
+
+        # Pengeluaran dipecah per kategori, lalu dijumlahkan menjadi total pengeluaran
+        st.markdown("**Monthly expenses by category**")
+        food = st.number_input("Food (Rp)", min_value=0, value=1000000, step=50000, key="food")
+        transportation = st.number_input("Transportation (Rp)", min_value=0, value=500000, step=50000, key="transportation")
+        shopping = st.number_input("Shopping (Rp)", min_value=0, value=1000000, step=50000, key="shopping")
+        entertainment = st.number_input("Entertainment (Rp)", min_value=0, value=500000, step=50000, key="entertainment")
+        other = st.number_input("Other (Rp)", min_value=0, value=500000, step=50000, key="other")
+
+        expenses = food + transportation + shopping + entertainment + other
+        st.markdown("**Total expenses: " + format_rupiah(expenses) + "**")
+
+        if st.button("Predict my spending behavior"):
+            st.session_state["sudah_prediksi"] = True
+            st.rerun()                                 # muat ulang halaman supaya tampil dua kolom
+
+    # --- Hasil (hanya muncul setelah tombol pernah ditekan) ---
+    if kolom_hasil is not None:
+        with kolom_hasil:
+            kategori = {"Food": food, "Transportation": transportation, "Shopping": shopping,
+                        "Entertainment": entertainment, "Other": other}
+            tampilkan_hasil(income, expenses, kategori)
 
 
 # ---------------------------------------------------------------------
