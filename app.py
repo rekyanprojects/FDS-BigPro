@@ -87,7 +87,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 .hasil .judul { font-size: 2rem; font-weight: 800; }
 
 /* Tombol */
-.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 14px 24px; font-weight: 700; font-size: 0.95rem;
+.stButton > button { width: 100%; border: 0; border-radius: 14px; padding: 12px 22px; font-weight: 700; font-size: 1.1rem;
                      color: white; background: linear-gradient(135deg, #4F46E5, #7C3AED); }
 .stButton > button:hover { color: white; border: 0; }
 
@@ -102,7 +102,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 /* Bar skala pengeluaran */
 .skala { position: relative; display: flex; height: 16px; border-radius: 99px; margin: 30px 0 8px; }
 .penanda { position: absolute; top: -9px; width: 34px; height: 34px; margin-left: -17px;
-           border-radius: 50%; background: white; border: 5px solid #2D2A4A; }
+           border-radius: 50%; background: white; border: 2px solid #2D2A4A; }
 .label-penanda { position: absolute; top: -34px; margin-left: -20px; font-weight: 700; font-size: 0.8rem; }
 
 /* Bar peluang tiap kelas */
