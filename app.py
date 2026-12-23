@@ -59,6 +59,7 @@ URUTAN_KELAS = ["Low", "Moderate", "High"]
 
 # CSS = kode untuk mengatur gaya tampilan (warna, bentuk, jarak)
 st.markdown("""
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
 
@@ -94,8 +95,10 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 /* Kartu angka (st.metric) */
 [data-testid="stMetric"] { background: white; border-radius: 16px; padding: 12px 16px; min-height: 105px;
                            box-shadow: 0 8px 24px -12px rgba(45, 42, 74, 0.3); }
+
 /* Ukuran angka: kecilkan angka ini kalau masih terpotong (font-size) */
 [data-testid="stMetricValue"] { font-size: 1.2rem; }
+
 /* Matikan pemotongan "..." supaya angka tampil utuh */
 [data-testid="stMetricValue"] > div { overflow: visible; text-overflow: clip; white-space: normal; }
 
@@ -116,6 +119,7 @@ header, footer, #MainMenu, [data-testid="stToolbar"], [data-testid="stDecoration
 @keyframes masuk { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
 .hasil, .card { animation: masuk 0.5s ease; }
 </style>
+
 """, unsafe_allow_html=True)
 
 # Catatan: teks HTML di bawah sengaja ditulis tanpa indentasi dan tanpa baris kosong,
@@ -275,10 +279,15 @@ with tab_prediksi:
         # Pengeluaran dipecah per kategori, lalu dijumlahkan menjadi total pengeluaran
         st.markdown("**Monthly expenses by category**")
         food = st.number_input("Food (Rp)", min_value=0, value=1000000, step=50000, key="food")
+        st.caption("= " + format_rupiah(food))
         transportation = st.number_input("Transportation (Rp)", min_value=0, value=500000, step=50000, key="transportation")
+        st.caption("= " + format_rupiah(transportation))
         shopping = st.number_input("Shopping (Rp)", min_value=0, value=1000000, step=50000, key="shopping")
+        st.caption("= " + format_rupiah(shopping))
         entertainment = st.number_input("Entertainment (Rp)", min_value=0, value=500000, step=50000, key="entertainment")
+        st.caption("= " + format_rupiah(entertainment))
         other = st.number_input("Other (Rp)", min_value=0, value=500000, step=50000, key="other")
+        st.caption("= " + format_rupiah(other))
 
         expenses = food + transportation + shopping + entertainment + other
         st.markdown("**Total expenses: " + format_rupiah(expenses) + "**")
